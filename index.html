@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cây Thông Giáng Sinh 3D - 20 Lời Chúc Yêu Thương</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap"
+        rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 18%, #16294f 0%, #091224 58%, #02050c 100%);
+            color: #ffffff;
+            touch-action: none;
+        }
+
+        .font-serif-title {
+            font-family: 'Playfair Display', serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        .glass-panel {
+            background: rgba(12, 20, 38, 0.62);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 224, 150, 0.22);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .glass-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(10, 18, 36, 0.82) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(253, 224, 71, 0.42);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(251, 191, 36, 0.18);
+        }
+
+        @keyframes modalPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.86) translateY(22px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .animate-modal {
+            animation: modalPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(253, 224, 71, 0.45), 0 2px 6px rgba(0, 0, 0, 0.75);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Vùng chứa WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Header tiêu đề -->
+    <header
+        class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-4 sm:pt-5 px-4 text-center">
+        <div class="glass-panel rounded-full px-5 py-2 sm:px-8 sm:py-2.5 inline-flex flex-col items-center">
+            <h1
+                class="font-serif-title text-lg sm:text-2xl md:text-3xl font-bold tracking-wide text-amber-200 text-glow">
+                Chúc Mừng Giáng Sinh 2026
+            </h1>
+            <p class="text-[10px] sm:text-xs text-slate-200/90 mt-0.5 tracking-wide">
+                Xoay cây thông 360° • Mở đủ 19 lời chúc trên cây để thắp sáng Ngôi Sao Đỉnh Cây ✨
+            </p>
+        </div>
+    </header>
+
+    <!-- Bộ đếm tiến độ góc trên bên phải -->
+    <div class="fixed top-20 right-3 sm:top-5 sm:right-5 z-10">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col items-end gap-1.5 max-w-[210px] sm:max-w-[240px]">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-100">
+                <span id="progress-dot" class="inline-block w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+                <span>Lời chúc: <strong id="progress-count" class="text-amber-300 font-bold">0</strong> / 19</span>
+            </div>
+            <div class="w-36 sm:w-44 h-1.5 bg-white/15 rounded-full overflow-hidden">
+                <div id="progress-bar"
+                    class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-rose-400 transition-all duration-500 rounded-full"
+                    style="width: 0%;"></div>
+            </div>
+            <div id="star-status-text" class="text-[10px] sm:text-[11px] text-slate-300 text-right leading-snug">
+                🔒 Đọc đủ lời chúc để thắp sáng Ngôi Sao
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nhanh khi nhấn ngôi sao chưa sáng -->
+    <div id="star-toast"
+        class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+        <div class="glass-panel rounded-full px-5 py-2 text-xs sm:text-sm text-amber-100 font-medium border-amber-300/40 whitespace-nowrap">
+            <span id="star-toast-text"></span>
+        </div>
+    </div>
+
+    <!-- Màn chuyển cảnh ánh sáng vàng sang street.html -->
+    <div id="portal-fade"
+        class="fixed inset-0 z-[60] pointer-events-none opacity-0 transition-opacity duration-700 bg-gradient-to-b from-amber-200 via-amber-400 to-slate-950 flex items-center justify-center">
+        <div class="font-serif-title text-2xl sm:text-4xl font-bold text-slate-950 drop-shadow">
+            ✨ Đang bước vào Phố Đêm Giáng Sinh... ✨
+        </div>
+    </div>
+
+    <!-- Thanh nút điều khiển phía dưới -->
+    <div
+        class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3 w-full max-w-lg">
+        <!-- Tự động xoay -->
+        <button id="btn-autorotate"
+            class="glass-panel hover:bg-white/15 active:scale-95 transition-all rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-100 cursor-pointer">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                </path>
+            </svg>
+            <span id="text-autorotate">Tự xoay: BẬT</span>
+        </button>
+
+        <!-- Nhạc chuông -->
+        <button id="btn-music"
+            class="glass-panel hover:bg-white/15 active:scale-95 transition-all rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-100 cursor-pointer">
+            <svg id="icon-music-off" class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z">
+                </path>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+            </svg>
+            <svg id="icon-music-on" class="w-4 h-4 text-amber-300 hidden" fill="none" stroke="currentColor"
+                stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3">
+                </path>
+            </svg>
+            <span id="text-music">Nhạc: TẮT</span>
+        </button>
+
+        <!-- Đặt lại -->
+        <button id="btn-reset"
+            class="glass-panel hover:bg-rose-500/25 active:scale-95 transition-all rounded-full px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-rose-100 cursor-pointer">
+            <svg class="w-4 h-4 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 4v5h.582M20 20v-5h-.581M4.582 9A8.001 8.001 0 0119.418 15"></path>
+            </svg>
+            <span>Đặt lại</span>
+        </button>
+    </div>
+
+    <!-- Modal Thiệp Chúc Mừng Glassmorphism -->
+    <div id="wish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div
+            class="glass-card animate-modal relative w-full max-w-md rounded-3xl p-6 sm:p-8 text-center text-white overflow-hidden">
+            <div class="absolute -top-16 -right-16 w-40 h-40 bg-amber-400/20 rounded-full blur-2xl pointer-events-none">
+            </div>
+            <div
+                class="absolute -bottom-16 -left-16 w-40 h-40 bg-rose-500/20 rounded-full blur-2xl pointer-events-none">
+            </div>
+
+            <!-- Số thứ tự phụ kiện -->
+            <div class="flex items-center justify-between mb-3">
+                <span id="modal-badge"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold tracking-wider">
+                    #1 / 20
+                </span>
+                <button id="btn-close-modal" aria-label="Đóng"
+                    class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Biểu tượng -->
+            <div id="modal-emoji" class="text-5xl mb-2 drop-shadow-lg select-none">⭐</div>
+
+            <!-- Tên phụ kiện -->
+            <h2 id="modal-title" class="font-serif-title text-2xl sm:text-3xl font-bold text-amber-200 mb-3">
+                Ngôi Sao Đỉnh Cây
+            </h2>
+
+            <!-- Đường kẻ hoa văn -->
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span class="h-px w-12 bg-amber-300/40"></span>
+                <span class="text-amber-300 text-xs">✦</span>
+                <span class="h-px w-12 bg-amber-300/40"></span>
+            </div>
+
+            <!-- Nội dung lời chúc -->
+            <p id="modal-message" class="text-sm sm:text-base text-slate-100 leading-relaxed mb-6 font-light"></p>
+
+            <!-- Thông báo hoàn thành (chỉ hiện khi mở đủ 19/19 lời chúc) -->
+            <div id="complete-banner"
+                class="hidden mb-4 px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-300/50 text-amber-100 text-xs sm:text-sm font-medium">
+                ⭐ Bạn đã đọc đủ 19 / 19 lời chúc! Ngôi Sao Đỉnh Cây đã sáng rực — hãy nhấn vào Ngôi Sao để sang Phố Đêm Giáng Sinh!
+            </div>
+
+            <div class="text-xs text-amber-200/80 italic mb-5">— Giáng Sinh 2026 • An Lành & Hạnh Phúc —</div>
+
+            <button id="btn-ok-modal"
+                class="w-full py-2.5 sm:py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 active:scale-[0.98] transition-all font-medium text-sm sm:text-base text-white shadow-lg shadow-amber-500/25 cursor-pointer">
+                Lưu Lời Chúc & Tiếp Tục Khám Phá
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+         * 1. ĐÚNG 20 LỜI CHÚC RIÊNG BIỆT (GẮN CỐ ĐỊNH TỪNG PHỤ KIỆN)
+         * ========================================================= */
+        const WISHES_DATA = [
+            // #1: 1 Ngôi sao đỉnh cây
+            { id: 1, emoji: "⭐", name: "Ngôi Sao Đỉnh Cây", message: "Chúc bạn luôn tỏa sáng rực rỡ như ngôi sao trên đỉnh cây thông Noel. Mong rằng mọi ước mơ, hoài bão trong năm 2027 sắp tới của bạn đều tìm thấy ánh sáng dẫn đường và thành công viên mãn!" },
+
+            // #2 - #9: 8 Quả châu nhiều màu có móc treo
+            { id: 2, emoji: "🔴", name: "Quả Châu Đỏ Ruby", message: "Màu đỏ của tình yêu và nhiệt huyết! Chúc trái tim bạn luôn ấm áp, ngập tràn đam mê và gặp được thật nhiều điều may mắn trong mùa đông năm nay." },
+            { id: 3, emoji: "🟡", name: "Quả Châu Vàng Gold", message: "Chúc bạn một mùa Giáng Sinh sung túc, tài lộc dồi dào và mọi dự định công việc, học tập đều gặt hái thành quả rực rỡ như ánh vàng kim." },
+            { id: 4, emoji: "💎", name: "Quả Châu Xanh Ngọc", message: "Gửi đến bạn sự bình yên sâu lắng như sắc xanh ngọc bích. Mong tâm hồn bạn luôn nhẹ nhàng, thư thái trước mọi bộn bề của cuộc sống." },
+            { id: 5, emoji: "⚪", name: "Quả Châu Bạc Tinh Khôi", message: "Chúc bạn luôn giữ được sự lạc quan, thuần khiết và mạnh mẽ. Dù thử thách có đến, bạn vẫn sẽ vượt qua một cách thật kiêu hãnh." },
+            { id: 6, emoji: "🩷", name: "Quả Châu Hồng Pastel", message: "Chúc mỗi ngày của bạn đều ngọt ngào, dịu dàng và dễ thương như sắc hồng mùa lễ hội, luôn được bao bọc bởi sự quan tâm chân thành." },
+            { id: 7, emoji: "🍒", name: "Quả Châu Đỏ Thẫm", message: "Mong rằng tình cảm gia đình và bạn bè của bạn sẽ ngày càng gắn kết bền chặt, cùng nhau lưu giữ thêm thật nhiều kỷ niệm đáng nhớ." },
+            { id: 8, emoji: "✨", name: "Quả Châu Vàng Ánh Kim", message: "Chúc những nỗ lực thầm lặng của bạn trong suốt năm qua đều được đền đáp xứng đáng bằng những cơ hội mới tuyệt vời hơn nữa." },
+            { id: 9, emoji: "💠", name: "Quả Châu Xanh Thiên Thanh", message: "Chúc bạn luôn có sức khỏe dồi dào, tinh thần phơi phới và đủ năng lượng để chinh phục những hành trình mới trong tương lai." },
+
+            // #10 - #13: 4 Chuông vàng có nơ đỏ
+            { id: 10, emoji: "🔔", name: "Chuông Vàng Hạnh Phúc", message: "Tiếng chuông ngân vang báo hiệu một mùa an lành đang về. Chúc bạn đón nhận thật nhiều tin vui và tiếng cười giòn tan mỗi ngày!" },
+            { id: 11, emoji: "🔔", name: "Chuông Vàng Sum Vầy", message: "Giáng Sinh là mùa của sự trở về. Chúc bạn có những khoảnh khắc sum họp ấm áp, đầy ắp yêu thương bên những người thân yêu nhất." },
+            { id: 12, emoji: "🔔", name: "Chuông Vàng May Mắn", message: "Mong rằng mọi muộn phiền của năm cũ sẽ theo tiếng chuông gió bay đi thật xa, nhường chỗ cho vận may và những nụ cười rạng rỡ." },
+            { id: 13, emoji: "🔔", name: "Chuông Vàng Bình An", message: "Chúc cho bạn đi đến đâu cũng gặp người tử tế, làm việc gì cũng thuận buồm xuôi gió và luôn an nhiên trong từng khoảnh khắc hiện tại." },
+
+            // #14 - #16: 3 Cây kẹo gậy sọc đỏ trắng
+            { id: 14, emoji: "🍬", name: "Kẹo Gậy Ngọt Ngào", message: "Chúc cuộc sống của bạn luôn ngọt ngào như chiếc kẹo gậy Giáng Sinh, nếm trọn những niềm vui bé nhỏ mỗi sớm mai thức dậy." },
+            { id: 15, emoji: "🍬", name: "Kẹo Gậy Năng Lượng", message: "Đừng quên tự thưởng cho bản thân những giây phút nghỉ ngơi thật trọn vẹn nhé! Bạn đã làm rất tốt trong suốt năm vừa rồi." },
+            { id: 16, emoji: "🍬", name: "Kẹo Gậy Tình Bạn", message: "Chúc những mối quan hệ xung quanh bạn luôn chân thành, vui vẻ và đồng hành cùng nhau đi qua thật nhiều mùa Giáng Sinh nữa." },
+
+            // #17 - #20: 4 Hộp quà thắt nơ dưới gốc cây
+            { id: 17, emoji: "🎁", name: "Hộp Quà Đỏ Cổ Điển", message: "Món quà lớn nhất chính là sức khỏe. Chúc bạn và gia đình luôn khỏe mạnh, dẻo dai và tràn đầy sức sống trong suốt bốn mùa." },
+            { id: 18, emoji: "🎁", name: "Hộp Quà Xanh Hoàng Gia", message: "Chúc bạn luôn giữ vững niềm tin vào bản thân, dám nghĩ lớn, dám ước mơ và luôn tự tin trên con đường mình đã chọn." },
+            { id: 19, emoji: "🎁", name: "Hộp Quà Tím Mộng Mơ", message: "Mong rằng sẽ có những bất ngờ thú vị và những chuyến đi tuyệt vời đang chờ đón bạn trong năm mới 2027 sắp tới!" },
+            { id: 20, emoji: "🎁", name: "Hộp Quà Xanh Lá An Lành", message: "Chúc bạn một mùa Giáng Sinh trọn vẹn, ngủ ngon mỗi tối, thức dậy tràn đầy hy vọng và luôn mỉm cười thật tươi!" }
+        ];
+
+        /* =========================================================
+         * 2. ÂM THANH HỘP NHẠC GIÁNG SINH (WEB AUDIO API - JINGLE BELLS)
+         * ========================================================= */
+        class ChristmasMusicBox {
+            constructor() {
+                this.ctx = null;
+                this.isPlaying = false;
+                this.timer = null;
+                this.noteIndex = 0;
+                this.melody = [
+                    [659.25, 1], [659.25, 1], [659.25, 2],
+                    [659.25, 1], [659.25, 1], [659.25, 2],
+                    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+                    [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+                    [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+                    [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2]
+                ];
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            }
+
+            playTone(freq, dur) {
+                if (!this.ctx || !this.isPlaying) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const harm = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const harmGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                harm.type = 'triangle';
+                harm.frequency.setValueAtTime(freq * 2, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.45);
+                harmGain.gain.setValueAtTime(0.028, now);
+
+                osc.connect(gain);
+                harm.connect(harmGain);
+                harmGain.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                harm.start(now);
+                osc.stop(now + dur * 1.5);
+                harm.stop(now + dur * 1.5);
+            }
+
+            next() {
+                if (!this.isPlaying) return;
+                const [freq, beats] = this.melody[this.noteIndex];
+                const ms = beats * 265;
+                this.playTone(freq, ms / 1000);
+                this.noteIndex = (this.noteIndex + 1) % this.melody.length;
+                this.timer = setTimeout(() => this.next(), ms);
+            }
+
+            toggle() {
+                this.init();
+                this.isPlaying = !this.isPlaying;
+                if (this.isPlaying) {
+                    this.noteIndex = 0;
+                    this.next();
+                } else {
+                    clearTimeout(this.timer);
+                }
+                return this.isPlaying;
+            }
+        }
+        const musicBox = new ChristmasMusicBox();
+
+        /* =========================================================
+         * 3. TEXTURE TỰ SINH (SỌC KẸO GẬY & VÂN GỖ)
+         * ========================================================= */
+        function createCandyCaneTexture() {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 22;
+            for (let i = -128; i < 256; i += 44) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i + 128, 128);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 3.2);
+            return tex;
+        }
+
+        function createBarkTexture() {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#4a2e1f';
+            ctx.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 90; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#3b2316' : '#5e3c28';
+                ctx.fillRect(Math.random() * 128, Math.random() * 128, 3 + Math.random() * 5, 18 + Math.random() * 25);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const candyTexture = createCandyCaneTexture();
+        const barkTexture = createBarkTexture();
+
+        /* =========================================================
+         * 4. CẢNH 3D, CAMERA, RENDERER & ORBITCONTROLS
+         * ========================================================= */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a1428, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
+        camera.position.set(0, 5.4, 15.5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.18;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.0;
+        controls.minDistance = 5.5;
+        controls.maxDistance = 26;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.target.set(0, 3.6, 0);
+
+        /* =========================================================
+         * 5. HỆ THỐNG ÁNH SÁNG & BẦU TRỜI ĐÊM
+         * ========================================================= */
+        scene.add(new THREE.AmbientLight(0xc7d7f4, 0.58));
+
+        const moonLight = new THREE.DirectionalLight(0xe0ecff, 1.15);
+        moonLight.position.set(-12, 20, -10);
+        moonLight.castShadow = true;
+        moonLight.shadow.mapSize.width = 1024;
+        moonLight.shadow.mapSize.height = 1024;
+        scene.add(moonLight);
+
+        const warmTreeLight = new THREE.PointLight(0xffb74d, 1.9, 18);
+        warmTreeLight.position.set(0, 4.4, 0.5);
+        scene.add(warmTreeLight);
+
+        const starPointLight = new THREE.PointLight(0xffe066, 2.5, 13);
+        starPointLight.position.set(0, 8.2, 0);
+        scene.add(starPointLight);
+
+        // Mặt trăng & quầng sáng
+        const moonMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(2.1, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+        );
+        moonMesh.position.set(-22, 22, -46);
+        scene.add(moonMesh);
+
+        const moonHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(3.4, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.14 })
+        );
+        moonHalo.position.copy(moonMesh.position);
+        scene.add(moonHalo);
+
+        // Sao trời đêm
+        const skyStarsCount = 700;
+        const skyStarsPos = new Float32Array(skyStarsCount * 3);
+        for (let i = 0; i < skyStarsCount; i++) {
+            const r = 45 + Math.random() * 55;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(Math.random() * 0.85);
+            skyStarsPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+            skyStarsPos[i * 3 + 1] = r * Math.cos(phi) + 4;
+            skyStarsPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        const skyStarsGeo = new THREE.BufferGeometry();
+        skyStarsGeo.setAttribute('position', new THREE.BufferAttribute(skyStarsPos, 3));
+        scene.add(new THREE.Points(skyStarsGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.3, transparent: true, opacity: 0.85 })));
+
+        // Mặt đất tuyết gợn sóng phản chiếu nhẹ
+        const groundGeo = new THREE.CircleGeometry(30, 64);
+        const groundMat = new THREE.MeshStandardMaterial({
+            color: 0xe8eef6,
+            roughness: 0.62,
+            metalness: 0.08
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Gò tuyết gợn sóng dưới gốc cây
+        const snowMoundGeo = new THREE.SphereGeometry(3.2, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+        const snowMound = new THREE.Mesh(snowMoundGeo, groundMat);
+        snowMound.scale.set(1, 0.16, 1);
+        snowMound.receiveShadow = true;
+        scene.add(snowMound);
+
+        /* =========================================================
+         * 6. CÂY THÔNG 3D CHI TIẾT (8 TẦNG CÀNH XÒE + TUYẾT PHỦ ĐẦU TÁN)
+         * ========================================================= */
+        const treeGroup = new THREE.Group();
+        scene.add(treeGroup);
+
+        // Thân gỗ có kết cấu
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.56, 1.85, 16),
+            new THREE.MeshStandardMaterial({ map: barkTexture, roughness: 0.92 })
+        );
+        trunk.position.y = 0.92;
+        trunk.castShadow = true;
+        trunk.receiveShadow = true;
+        treeGroup.add(trunk);
+
+        // 8 tầng lá xòe tự nhiên với các cụm nhánh rủ nhẹ
+        const leafColors = [0x0b3d26, 0x0e4d30, 0x115e3b, 0x146c43, 0x177c4e, 0x198754, 0x1f9960, 0x24ab6c];
+        const snowTipMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+
+        const tierCount = 8;
+        for (let t = 0; t < tierCount; t++) {
+            const progress = t / (tierCount - 1); // 0 (dưới) -> 1 (trên)
+            const yBase = 1.55 + t * 0.78;
+            const radius = 3.05 * (1 - progress * 0.76);
+            const height = 1.45 - progress * 0.4;
+            const branches = Math.max(7, Math.round(14 - t * 0.8));
+
+            const coreCone = new THREE.Mesh(
+                new THREE.ConeGeometry(radius * 0.78, height * 1.12, 16),
+                new THREE.MeshStandardMaterial({ color: leafColors[t], roughness: 0.8, flatShading: true })
+            );
+            coreCone.position.y = yBase + height * 0.25;
+            coreCone.castShadow = true;
+            coreCone.receiveShadow = true;
+            treeGroup.add(coreCone);
+
+            // Tạo từng nhánh lá xòe lệch góc, rủ nhẹ + tuyết phủ đầu tán
+            for (let b = 0; b < branches; b++) {
+                const angle = (b / branches) * Math.PI * 2 + t * 0.55;
+                const bGroup = new THREE.Group();
+                bGroup.position.set(0, yBase, 0);
+                bGroup.rotation.y = angle;
+
+                const branchLen = radius * (0.9 + Math.random() * 0.16);
+                const branchGeo = new THREE.ConeGeometry(0.42 - progress * 0.14, branchLen, 6);
+                branchGeo.rotateX(Math.PI / 2 + 0.34); // Độ rủ tự nhiên
+                const branchMat = new THREE.MeshStandardMaterial({
+                    color: leafColors[t],
+                    roughness: 0.78,
+                    flatShading: true
+                });
+                const branchMesh = new THREE.Mesh(branchGeo, branchMat);
+                branchMesh.position.set(0, -0.1, branchLen * 0.52);
+                branchMesh.castShadow = true;
+                branchMesh.receiveShadow = true;
+                bGroup.add(branchMesh);
+
+                // Lớp tuyết trắng mềm mại ở đầu tán
+                const snowCap = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.18 - progress * 0.05, 8, 6),
+                    snowTipMat
+                );
+                snowCap.scale.set(1.25, 0.42, 1.35);
+                snowCap.position.set(0, -0.22, branchLen * 0.86);
+                bGroup.add(snowCap);
+
+                treeGroup.add(bGroup);
+            }
+        }
+
+        /* =========================================================
+         * 7. DẢI KIM TUYẾN VÀNG XOẮN ỐC & DÂY ĐÈN LED ĐOM ĐÓM
+         * ========================================================= */
+        const spiralPoints = [];
+        const spiralTurns = 5.5;
+        const spiralSamples = 140;
+        for (let i = 0; i <= spiralSamples; i++) {
+            const u = i / spiralSamples;
+            const y = 1.45 + u * 5.95;
+            const r = (1 - u * 0.86) * 2.95 + 0.16;
+            const theta = u * spiralTurns * Math.PI * 2;
+            spiralPoints.push(new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r));
+        }
+        const garlandCurve = new THREE.CatmullRomCurve3(spiralPoints);
+        const garlandGeo = new THREE.TubeGeometry(garlandCurve, 180, 0.045, 8, false);
+        const garlandMat = new THREE.MeshStandardMaterial({
+            color: 0xffd166,
+            emissive: 0x92400e,
+            emissiveIntensity: 0.35,
+            metalness: 0.92,
+            roughness: 0.22
+        });
+        treeGroup.add(new THREE.Mesh(garlandGeo, garlandMat));
+
+        // Đèn LED đom đóm nhỏ chạy dọc dải kim tuyến
+        const twinkleLights = [];
+        const ledGeo = new THREE.SphereGeometry(0.052, 8, 8);
+        const ledColors = [0xffe066, 0xffadad, 0x9bf6ff, 0xffd6a5, 0xcaffbf];
+        const ledCount = 110;
+        for (let i = 0; i < ledCount; i++) {
+            const pt = garlandCurve.getPoint(i / ledCount);
+            const ledMesh = new THREE.Mesh(
+                ledGeo,
+                new THREE.MeshBasicMaterial({ color: ledColors[i % ledColors.length] })
+            );
+            ledMesh.position.set(pt.x * 1.03, pt.y + 0.04, pt.z * 1.03);
+            treeGroup.add(ledMesh);
+            twinkleLights.push({
+                mesh: ledMesh,
+                phase: Math.random() * Math.PI * 2,
+                speed: 2.2 + Math.random() * 2.6
+            });
+        }
+
+        /* =========================================================
+         * 8. HỆ THỐNG ĐÚNG 20 PHỤ KIỆN TƯƠNG TÁC (1 PHỤ KIỆN = 1 LỜI CHÚC)
+         * ========================================================= */
+        const interactiveMeshes = [];
+        const openedIds = new Set();
+
+        function createHaloRing(radius) {
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(radius, 0.025, 8, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+            );
+            ring.visible = false;
+            return ring;
+        }
+
+        function registerAccessory(group, hitMesh, wishObj, haloRadius = 0.28) {
+            const halo = createHaloRing(haloRadius);
+            group.add(halo);
+
+            hitMesh.userData = {
+                wish: wishObj,
+                group: group,
+                halo: halo,
+                baseScale: group.scale.clone()
+            };
+            interactiveMeshes.push(hitMesh);
+        }
+
+        // --- NGÔI SAO ĐỈNH CÂY 3D (BAN ĐẦU TỐI, ĐỌC ĐỦ 19 LỜI CHÚC SẼ SÁNG LÊN & CHUYỂN SANG STREET.HTML) ---
+        function createStarShape(outerR, innerR, points = 5) {
+            const shape = new THREE.Shape();
+            const step = Math.PI / points;
+            for (let i = 0; i < 2 * points; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = i * step + Math.PI / 2;
+                if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            shape.closePath();
+            return shape;
+        }
+        const starGroup = new THREE.Group();
+        starGroup.position.set(0, 8.05, 0);
+        const starMat = new THREE.MeshStandardMaterial({
+            color: 0x6b5b3e,
+            emissive: 0x1c160b,
+            emissiveIntensity: 0.12,
+            metalness: 0.65,
+            roughness: 0.55
+        });
+        const starMesh = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(createStarShape(0.6, 0.26, 5), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04 }),
+            starMat
+        );
+        starMesh.geometry.center();
+        starGroup.add(starMesh);
+        const starAura = new THREE.Mesh(
+            new THREE.SphereGeometry(0.9, 18, 18),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.24 })
+        );
+        starAura.visible = false;
+        starGroup.add(starAura);
+        treeGroup.add(starGroup);
+        registerAccessory(starGroup, starMesh, { isStarPortal: true }, 0.85);
+        starPointLight.intensity = 0.2;
+
+        // --- PHỤ KIỆN #2 - #9: 8 QUẢ CHÂU BÓNG KÍNH/KIM LOẠI CÓ MÓC TREO ---
+        const baubleSpecs = [
+            { pos: [2.25, 2.2, 1.35], color: 0xe63946, em: 0x7f1d1d },   // #2 Đỏ Ruby
+            { pos: [-2.1, 2.35, 1.45], color: 0xffd166, em: 0x92400e },  // #3 Vàng Gold
+            { pos: [1.85, 2.55, -1.65], color: 0x14b8a6, em: 0x134e4a }, // #4 Xanh Ngọc
+            { pos: [-1.8, 3.6, -1.3], color: 0xe2e8f0, em: 0x475569 },   // #5 Bạc
+            { pos: [1.55, 3.8, 1.4], color: 0xf472b6, em: 0x831843 },    // #6 Hồng Pastel
+            { pos: [-1.45, 4.75, 1.15], color: 0xb91c1c, em: 0x7f1d1d }, // #7 Đỏ Thẫm
+            { pos: [1.25, 5.1, -1.0], color: 0xfbbf24, em: 0x78350f },   // #8 Vàng Ánh Kim
+            { pos: [-0.95, 6.0, 0.75], color: 0x38bdf8, em: 0x0369a1 }   // #9 Xanh Thiên Thanh
+        ];
+        baubleSpecs.forEach((spec, idx) => {
+            const g = new THREE.Group();
+            g.position.set(...spec.pos);
+            const ball = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 24, 24),
+                new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.em, emissiveIntensity: 0.35, metalness: 0.88, roughness: 0.14 })
+            );
+            const cap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.08, 0.08, 12),
+                new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.9, roughness: 0.2 })
+            );
+            cap.position.y = 0.22;
+            const hook = new THREE.Mesh(
+                new THREE.TorusGeometry(0.05, 0.012, 8, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.9 })
+            );
+            hook.position.y = 0.29;
+            g.add(ball, cap, hook);
+            treeGroup.add(g);
+            registerAccessory(g, ball, WISHES_DATA[1 + idx], 0.32);
+        });
+
+        // --- PHỤ KIỆN #10 - #13: 4 CHUÔNG VÀNG CÓ NƠ ĐỎ ---
+        const bellPositions = [
+            [0.2, 2.7, 2.45],
+            [-0.4, 2.8, -2.35],
+            [1.65, 4.45, -0.45],
+            [-1.35, 5.25, -0.6]
+        ];
+        bellPositions.forEach((pos, idx) => {
+            const g = new THREE.Group();
+            g.position.set(...pos);
+            const bellMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.18 });
+            const body = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 18), bellMat);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 18), bellMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = -0.15;
+            // Nơ đỏ trên đỉnh chuông
+            const bowMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+            const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.08, 0.025, 24, 6, 2, 3), bowMat);
+            bow.position.y = 0.18;
+            g.add(body, rim, bow);
+            treeGroup.add(g);
+            registerAccessory(g, body, WISHES_DATA[9 + idx], 0.32);
+        });
+
+        // --- PHỤ KIỆN #14 - #16: 3 CÂY KẸO GẬY SỌC ĐỎ TRẮNG ---
+        const canePositions = [
+            { pos: [1.15, 2.85, 1.95], rotY: 0.4 },
+            { pos: [-1.55, 3.7, 1.25], rotY: -0.5 },
+            { pos: [0.35, 5.85, 0.98], rotY: 0.2 }
+        ];
+        canePositions.forEach((spec, idx) => {
+            const g = new THREE.Group();
+            g.position.set(...spec.pos);
+            g.rotation.y = spec.rotY;
+            g.rotation.z = 0.22;
+
+            const caneCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, -0.32, 0),
+                new THREE.Vector3(0, 0.15, 0),
+                new THREE.Vector3(0.08, 0.3, 0),
+                new THREE.Vector3(0.22, 0.26, 0),
+                new THREE.Vector3(0.24, 0.12, 0)
+            ]);
+            const caneMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(caneCurve, 28, 0.055, 10, false),
+                new THREE.MeshStandardMaterial({ map: candyTexture, roughness: 0.28, metalness: 0.05 })
+            );
+            g.add(caneMesh);
+            treeGroup.add(g);
+            registerAccessory(g, caneMesh, WISHES_DATA[13 + idx], 0.34);
+        });
+
+        // --- PHỤ KIỆN #17 - #20: 4 HỘP QUÀ THẮT NƠ QUANH GỐC CÂY ---
+        const giftSpecs = [
+            { x: 1.9, z: 1.7, w: 0.92, h: 0.68, d: 0.92, c: 0xd62828, r: 0xffd166, ry: 0.4 },
+            { x: -1.95, z: 1.6, w: 1.0, h: 0.78, d: 0.88, c: 0x1d4ed8, r: 0xf8fafc, ry: -0.5 },
+            { x: -1.5, z: -1.95, w: 0.86, h: 0.62, d: 0.86, c: 0x9333ea, r: 0xfde047, ry: 0.8 },
+            { x: 1.75, z: -1.75, w: 0.96, h: 0.72, d: 0.8, c: 0x15803d, r: 0xfbbf24, ry: -0.35 }
+        ];
+        giftSpecs.forEach((s, idx) => {
+            const g = new THREE.Group();
+            g.position.set(s.x, 0.06, s.z);
+            g.rotation.y = s.ry;
+
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(s.w, s.h, s.d),
+                new THREE.MeshStandardMaterial({ color: s.c, roughness: 0.42, metalness: 0.12 })
+            );
+            box.position.y = s.h / 2;
+            box.castShadow = true;
+            box.receiveShadow = true;
+
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: s.r, emissive: s.r, emissiveIntensity: 0.15, metalness: 0.65, roughness: 0.2 });
+            const r1 = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.04, s.h + 0.02, s.d * 0.18), ribbonMat);
+            r1.position.y = s.h / 2;
+            const r2 = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.18, s.h + 0.02, s.d + 0.04), ribbonMat);
+            r2.position.y = s.h / 2;
+            const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(s.w * 0.15, 0.035, 32, 6, 2, 3), ribbonMat);
+            bow.position.y = s.h + 0.09;
+            bow.rotation.x = Math.PI / 2;
+
+            g.add(box, r1, r2, bow);
+            scene.add(g);
+            registerAccessory(g, box, WISHES_DATA[16 + idx], s.w * 0.65);
+        });
+
+        /* =========================================================
+         * 9. TUYẾT RƠI LIÊN TỤC NHẸ NHÀNG
+         * ========================================================= */
+        const snowCount = 1300;
+        const snowPositions = new Float32Array(snowCount * 3);
+        const snowSpeeds = [];
+        for (let i = 0; i < snowCount; i++) {
+            snowPositions[i * 3] = (Math.random() - 0.5) * 40;
+            snowPositions[i * 3 + 1] = Math.random() * 24;
+            snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+            snowSpeeds.push({ y: 0.016 + Math.random() * 0.03, drift: Math.random() * Math.PI * 2 });
+        }
+        const snowGeo = new THREE.BufferGeometry();
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+        const snowSystem = new THREE.Points(
+            snowGeo,
+            new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.85, depthWrite: false })
+        );
+        scene.add(snowSystem);
+
+        /* =========================================================
+         * 10. TƯƠNG TÁC HOVER, CLICK/TAP, TIẾN ĐỘ (19/19) & CỔNG NGÔI SAO
+         * ========================================================= */
+        const TOTAL_WISHES = 19;
+        let starUnlocked = false;
+        let starToastTimer = null;
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let hoveredMesh = null;
+        let downPos = { x: 0, y: 0 };
+
+        const modal = document.getElementById('wish-modal');
+        const progressCountEl = document.getElementById('progress-count');
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressDotEl = document.getElementById('progress-dot');
+        const starStatusTextEl = document.getElementById('star-status-text');
+        const starToastEl = document.getElementById('star-toast');
+        const starToastTextEl = document.getElementById('star-toast-text');
+        const portalFadeEl = document.getElementById('portal-fade');
+        const completeBanner = document.getElementById('complete-banner');
+
+        function showStarToast(msg) {
+            starToastTextEl.textContent = msg;
+            starToastEl.classList.remove('hidden');
+            clearTimeout(starToastTimer);
+            starToastTimer = setTimeout(() => starToastEl.classList.add('hidden'), 3200);
+        }
+
+        function setStarLitState(isLit) {
+            starUnlocked = isLit;
+            if (isLit) {
+                starMat.color.setHex(0xffe45e);
+                starMat.emissive.setHex(0xffb703);
+                starMat.emissiveIntensity = 1.65;
+                starMat.metalness = 0.85;
+                starMat.roughness = 0.12;
+                starAura.visible = true;
+                starMesh.userData.halo.visible = true;
+                progressDotEl.className = 'inline-block w-2.5 h-2.5 rounded-full bg-yellow-300 animate-ping';
+                starStatusTextEl.textContent = '⭐ Ngôi sao đã sáng! Nhấn vào Ngôi Sao để qua phố đêm ✨';
+                starStatusTextEl.className = 'text-[10px] sm:text-[11px] text-amber-300 font-semibold text-right leading-snug animate-pulse';
+            } else {
+                starMat.color.setHex(0x6b5b3e);
+                starMat.emissive.setHex(0x1c160b);
+                starMat.emissiveIntensity = 0.12;
+                starMat.metalness = 0.65;
+                starMat.roughness = 0.55;
+                starAura.visible = false;
+                starMesh.userData.halo.visible = false;
+                starPointLight.intensity = 0.2;
+                progressDotEl.className = 'inline-block w-2 h-2 rounded-full bg-amber-300 animate-pulse';
+                starStatusTextEl.textContent = '🔒 Đọc đủ lời chúc để thắp sáng Ngôi Sao';
+                starStatusTextEl.className = 'text-[10px] sm:text-[11px] text-slate-300 text-right leading-snug';
+            }
+        }
+
+        function isModalOpen() {
+            return !modal.classList.contains('hidden');
+        }
+
+        function updateProgressUI() {
+            const count = openedIds.size;
+            progressCountEl.textContent = count;
+            progressBarEl.style.width = `${(count / TOTAL_WISHES) * 100}%`;
+
+            if (count >= TOTAL_WISHES && !starUnlocked) {
+                setStarLitState(true);
+                showStarToast('⭐ Ngôi Sao Đỉnh Cây đã sáng lên! Hãy nhấn vào Ngôi Sao để sang Phố Đêm!');
+            }
+        }
+
+        function handleAccessoryClick(data) {
+            // Nếu nhấn vào Ngôi Sao Đỉnh Cây
+            if (data.wish && data.wish.isStarPortal) {
+                if (!starUnlocked) {
+                    const remaining = TOTAL_WISHES - openedIds.size;
+                    showStarToast(`⭐ Còn thiếu ${remaining} lời chúc nữa để thắp sáng Ngôi Sao Đỉnh Cây!`);
+                    return;
+                }
+                // Ngôi sao đã sáng -> hiệu ứng chuyển cảnh sang street.html
+                portalFadeEl.classList.remove('opacity-0');
+                portalFadeEl.classList.add('opacity-100');
+                setTimeout(() => {
+                    window.location.href = 'street.html';
+                }, 750);
+                return;
+            }
+
+            // Mở lời chúc của 1 trong 19 phụ kiện trên cây
+            openedIds.add(data.wish.id);
+            data.halo.visible = true; // Đánh dấu phụ kiện đã mở bằng quầng sáng vàng
+            updateProgressUI();
+
+            const displayNum = data.wish.id - 1;
+            document.getElementById('modal-badge').textContent = `#${displayNum} / ${TOTAL_WISHES}`;
+            document.getElementById('modal-emoji').textContent = data.wish.emoji;
+            document.getElementById('modal-title').textContent = data.wish.name;
+            document.getElementById('modal-message').textContent = data.wish.message;
+            completeBanner.classList.toggle('hidden', openedIds.size < TOTAL_WISHES);
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWishModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updatePointer(x, y) {
+            pointer.x = (x / window.innerWidth) * 2 - 1;
+            pointer.y = -(y / window.innerHeight) * 2 + 1;
+        }
+
+        function resetHover() {
+            if (hoveredMesh) {
+                hoveredMesh.userData.group.scale.copy(hoveredMesh.userData.baseScale);
+                hoveredMesh = null;
+                renderer.domElement.style.cursor = 'grab';
+            }
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            if (isModalOpen()) return;
+            updatePointer(e.clientX, e.clientY);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveMeshes, false);
+            if (hits.length > 0) {
+                const target = hits[0].object;
+                if (hoveredMesh !== target) {
+                    resetHover();
+                    hoveredMesh = target;
+                    hoveredMesh.userData.group.scale.multiplyScalar(1.22);
+                    renderer.domElement.style.cursor = 'pointer';
+                }
+            } else {
+                resetHover();
+            }
+        });
+
+        window.addEventListener('pointerdown', (e) => {
+            downPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (isModalOpen()) return;
+            if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 8) {
+                updatePointer(e.clientX, e.clientY);
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(interactiveMeshes, false);
+                if (hits.length > 0) {
+                    handleAccessoryClick(hits[0].object.userData);
+                }
+            }
+        });
+
+        // Nút đóng modal
+        document.getElementById('btn-close-modal').addEventListener('click', closeWishModal);
+        document.getElementById('btn-ok-modal').addEventListener('click', closeWishModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeWishModal(); });
+
+        // Nút tự động xoay
+        document.getElementById('btn-autorotate').addEventListener('click', () => {
+            controls.autoRotate = !controls.autoRotate;
+            document.getElementById('text-autorotate').textContent = controls.autoRotate ? 'Tự xoay: BẬT' : 'Tự xoay: TẮT';
+        });
+
+        // Nút nhạc chuông
+        document.getElementById('btn-music').addEventListener('click', () => {
+            const playing = musicBox.toggle();
+            document.getElementById('text-music').textContent = playing ? 'Nhạc: BẬT' : 'Nhạc: TẮT';
+            document.getElementById('icon-music-off').classList.toggle('hidden', playing);
+            document.getElementById('icon-music-on').classList.toggle('hidden', !playing);
+        });
+
+        // Nút Đặt lại (Reset 19 lời chúc & tắt ngôi sao)
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            openedIds.clear();
+            interactiveMeshes.forEach((m) => { m.userData.halo.visible = false; });
+            setStarLitState(false);
+            updateProgressUI();
+            completeBanner.classList.add('hidden');
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================
+         * 11. VÒNG LẶP ANIMATION
+         * ========================================================= */
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            starGroup.rotation.y = -t * (starUnlocked ? 1.2 : 0.45);
+            if (starUnlocked) {
+                starPointLight.intensity = 3.2 + Math.sin(t * 4.0) * 0.65;
+                const auraPulse = 1 + Math.sin(t * 3.2) * 0.12;
+                starAura.scale.setScalar(auraPulse);
+            } else {
+                starPointLight.intensity = 0.2;
+            }
+
+            // Xoay nhẹ các quầng sáng đánh dấu phụ kiện đã mở
+            interactiveMeshes.forEach((m) => {
+                if (m.userData.halo.visible) {
+                    m.userData.halo.rotation.z = t * 1.4;
+                }
+            });
+
+            // Đèn LED đom đóm nhấp nháy
+            twinkleLights.forEach((item) => {
+                const s = 0.65 + Math.sin(t * item.speed + item.phase) * 0.48;
+                item.mesh.scale.setScalar(s);
+            });
+
+            // Tuyết rơi
+            const pos = snowSystem.geometry.attributes.position.array;
+            for (let i = 0; i < snowCount; i++) {
+                const idx = i * 3;
+                pos[idx + 1] -= snowSpeeds[i].y;
+                pos[idx] += Math.sin(t * 0.75 + snowSpeeds[i].drift) * 0.005;
+                if (pos[idx + 1] < 0) {
+                    pos[idx + 1] = 24;
+                    pos[idx] = (Math.random() - 0.5) * 40;
+                    pos[idx + 2] = (Math.random() - 0.5) * 40;
+                }
+            }
+            snowSystem.geometry.attributes.position.needsUpdate = true;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+
+</html>
