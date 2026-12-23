@@ -15,6 +15,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <!-- Dữ liệu hình ảnh 6 loại bim bim Oishi (hoạt động cả khi mở trực tiếp file://) -->
     <script src="snacks-data.js"></script>
+    <!-- Hộp nhạc Giáng Sinh 3 bài -->
+    <script src="christmas-music.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -123,9 +125,17 @@
                     class="text-amber-300 font-semibold">Shift</span>: Đi nhanh</div>
             <div><span class="text-amber-300 font-semibold">Lia chuột</span>: Xoay • <span
                     class="text-amber-300 font-semibold">E</span>: Tương tác • <span
+                    class="text-amber-300 font-semibold">M</span>: Nhạc • <span
                     class="text-amber-300 font-semibold">ESC</span>: Mở chuột</div>
         </div>
     </div>
+
+    <!-- Nút bật/tắt nhạc Giáng Sinh góc trên bên phải -->
+    <button id="btn-street-music"
+        class="fixed top-4 right-4 z-40 glass-panel hover:bg-white/15 active:scale-95 transition-all rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-amber-100 flex items-center gap-2 cursor-pointer">
+        <span id="street-music-icon">🔇</span>
+        <span id="street-music-text">Nhạc Noel: TẮT</span>
+    </button>
 
     <!-- Thông báo Toast ngắn -->
     <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
@@ -2058,6 +2068,20 @@
          * ========================================================= */
         const startOverlay = document.getElementById('start-overlay');
         const btnStart = document.getElementById('btn-start');
+        const btnStreetMusic = document.getElementById('btn-street-music');
+        const streetMusicIcon = document.getElementById('street-music-icon');
+        const streetMusicText = document.getElementById('street-music-text');
+        const streetMusicBox = new window.ChristmasMusicBox();
+
+        function updateStreetMusicUI(playing) {
+            streetMusicIcon.textContent = playing ? '🎵' : '🔇';
+            streetMusicText.textContent = playing ? 'Nhạc Noel: BẬT' : 'Nhạc Noel: TẮT';
+        }
+
+        btnStreetMusic.addEventListener('click', (e) => {
+            e.stopPropagation();
+            updateStreetMusicUI(streetMusicBox.toggle());
+        });
         const crosshair = document.getElementById('crosshair');
         const fallbackNote = document.getElementById('fallback-note');
         const roadProgressBar = document.getElementById('road-progress-bar');
@@ -2206,7 +2230,12 @@
             if (cutsceneState === 'none') crosshair.classList.remove('hidden');
         }
 
-        btnStart.addEventListener('click', lockPointer);
+        btnStart.addEventListener('click', () => {
+            if (!streetMusicBox.isMutedByUser() && !streetMusicBox.isPlaying) {
+                updateStreetMusicUI(streetMusicBox.start());
+            }
+            lockPointer();
+        });
         renderer.domElement.addEventListener('click', () => {
             if (cutsceneState !== 'none' || isFamilyModalOpen) return;
             if (isLocked && activeInteractable) {
@@ -2269,6 +2298,9 @@
 
         window.addEventListener('keydown', (e) => {
             setKeyState(e.code, true);
+            if (e.code === 'KeyM') {
+                updateStreetMusicUI(streetMusicBox.toggle());
+            }
             if (e.code === 'KeyE') {
                 if (isFamilyModalOpen) {
                     closeFamilyModal();
